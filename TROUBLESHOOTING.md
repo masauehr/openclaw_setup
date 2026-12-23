@@ -275,3 +275,9 @@
 - **引き継がれたこと**: 設定は `config validate` OK。cron 5本・Proactive check の設定とスケジュールはそのまま。
 - **仕様変更**: ゲートウェイ稼働中は `openclaw agent --local` が使えない（`requires exclusive offline state ownership`）。テストは `--local` なしで `openclaw agent --agent main --model ollama/muse-glimmer-1.5:latest -m "..."`（ゲートウェイ経由）。上の「動作確認」コマンドの `--local` は不要。
 - 未確認: 更新後初の cron 本番実行（翌朝 9:10 台〜）。
+
+## 既定モデルを muse-glimmer-1.5 に変更（2026-12-23）
+- `agents.defaults.model.primary` を `anthropic/claude-sonnet-5` → `ollama/muse-glimmer-1.5:latest` に変更。フォールバックは `anthropic/claude-sonnet-5` → `ollama/qwen3.6:35b-mlx`（muse が失敗したときは Claude に切り替わる）。ゲートウェイ再起動は不要（即時反映）。
+- **影響範囲**: Slack チャットと、モデル指定のない Proactive check・Memory Dreaming。cron 4本（weather-jp-am・econ-jp-am・bsky-internal-a・ai-weekly-digest）は個別に `anthropic/claude-haiku-4-5` を指定しているため**変更なし**。
+- **戻し方**: `openclaw config set agents.defaults.model.primary '"anthropic/claude-sonnet-5"' --strict-json`、またはバックアップ `~/.openclaw/openclaw.json.bak-20261223-pre-muse-default` を戻す。
+- **注意**: muse は「曖昧な依頼で確認を返さない」弱さがある（難問エージェント比較 5/6）。Ollama は1台なので他ジョブと重なると遅くなる。`models list` に `anthropic/claude-haiku-4-5` が最新カタログに無いという警告が出ている（cron のモデル名の見直しが必要かもしれない・未確認）。Slack での実応答の質は未確認。
