@@ -281,3 +281,9 @@
 - **影響範囲**: Slack チャットと、モデル指定のない Proactive check・Memory Dreaming。cron 4本（weather-jp-am・econ-jp-am・bsky-internal-a・ai-weekly-digest）は個別に `anthropic/claude-haiku-4-5` を指定しているため**変更なし**。
 - **戻し方**: `openclaw config set agents.defaults.model.primary '"anthropic/claude-sonnet-5"' --strict-json`、またはバックアップ `~/.openclaw/openclaw.json.bak-20261223-pre-muse-default` を戻す。
 - **注意**: muse は「曖昧な依頼で確認を返さない」弱さがある（難問エージェント比較 5/6）。Ollama は1台なので他ジョブと重なると遅くなる。`models list` に `anthropic/claude-haiku-4-5` が最新カタログに無いという警告が出ている（cron のモデル名の見直しが必要かもしれない・未確認）。Slack での実応答の質は未確認。
+
+## Haiku を最新カタログに合わせる（2026-12-23）
+- `openclaw models list` に「`anthropic/claude-haiku-4-5` は最新のサーバーカタログに無い」という警告が出ていたため、`anthropic/claude-haiku-5-5`（カタログ上の最新 Haiku）に置き換えた。
+- **変更箇所**: `agents.defaults.models` のキー、`agents.defaults.modelPolicy.allow[3]`、cron 4本（weather-jp-am・econ-jp-am・bsky-internal-a・ai-weekly-digest）のモデル（`openclaw cron edit <id> --model anthropic/claude-haiku-5-5`）。変更後 `config validate` OK・警告は消え、haiku-5-5 の応答も確認。
+- **戻し方**: バックアップ `~/.openclaw/openclaw.json.bak-20261223-pre-haiku55`、または cron ごとに `--model anthropic/claude-haiku-4-5`。
+- **注意**: Haiku 5.5 は 4.5 と別モデルのため文体・質が変わる可能性がある（特に Bluesky へ自動投稿する bsky-internal-a）。更新後初の cron 実行結果は未確認。カタログには `claude-sonnet-5-5` もあるが、フォールバックの `claude-sonnet-5` は警告が出ないため据え置き。
