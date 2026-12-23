@@ -262,3 +262,9 @@
 - 原因:
 - 対処:
 - 再発防止:
+
+## muse-glimmer-1.5 の追加と `openclaw models list` の起動エラー（2026-12-23）
+- **追加方法**: Ollama モデルは自動検出（`~/.openclaw/agents/main/agent/plugins/ollama/catalog.json`）なので `models.providers` は不要。検出IDは**タグ付き** `muse-glimmer-1.5:latest`。`openclaw config set 'agents.defaults.models["ollama/muse-glimmer-1.5:latest"]' '{"params":{"num_ctx":32768,"keep_alive":"60m"}}' --strict-json` で許可リストに追加する。タグ無しの `ollama/muse-glimmer-1.5` だと `Unknown model` になる。
+- **動作確認**: `openclaw agent --local --model ollama/muse-glimmer-1.5:latest --agent main -m "こんにちは" --timeout 240`（Ollama v0.40.25以上が必要）。
+- **`openclaw models list` が `Cannot read properties of undefined (reading 'input')` で落ちる**（2026.7.1-2）: 組み込みの `anthropic/claude-sonnet-5` に `cost` が無く `applyAnthropicSonnet5Cost` が失敗する本体の不具合。`openclaw doctor --lint` は検出せず、`--fix` も対象外（未使用スキルの無効化のみ）。最新版（npm: 2026.12.18）への更新で直る可能性がある（未実施）。`agent` 実行は影響なし。
+- 作業前の設定バックアップ: `~/.openclaw/openclaw.json.bak-20261223`。
