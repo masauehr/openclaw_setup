@@ -216,6 +216,7 @@ printf '%s' '{ "agents": { "defaults": { "models": { "anthropic/claude-sonnet-5"
               ※ 8/30: ローカル勢（ornith/qwen3.6/nemotron）は観測値ランキングで幻覚・中国語混入・
                  20〜30秒。claude-haiku-4-5 は 8〜10秒で正確。fallback の qwen3.6 は課金枠切れ時の劣化用
 cron（ダイジェスト）: anthropic/claude-sonnet-5（fallback anthropic/claude-haiku-4-5）
+【2026-12-23 現在】対話（既定）: ollama/muse-glimmer-1.5:latest（fallback anthropic/claude-sonnet-5-6 → ollama/qwen3.6:35b-mlx）／cron 4本: anthropic/claude-haiku-5-5 ※上は当時の実測記録
 
 Anthropic 認証: claude setup-token → openclaw models auth login --provider anthropic
                → 対話メニューで「Anthropic setup-token」を選択（「Claude CLI」は keychain 読めず不可）

@@ -59,7 +59,7 @@ OpenClaw（セルフホスト型の個人用 AI アシスタント・ゲート�
 - ✅ Slack 接続（WS `openclaw-test`、health:healthy）、オーナー = `slack:U0XXXXXXXXX`
 - ✅ 日本語を既定応答に（`SOUL.md`）／エージェント名「クゥ」🐈‍⬛
 - ✅ 定期ダイジェスト cron 3本（気象 09:10／経済 09:20／AI週次 月曜09:30、Slack DM 配信、model=haiku、夕方廃止）
-- ✅ Anthropic 追加（`claude setup-token`）。対話・cron とも `anthropic/claude-haiku-4-5`（fallback は対話=qwen3.6 / cron=sonnet）
+- ✅ Anthropic 追加（`claude setup-token`）。対話・cron とも `anthropic/claude-haiku-4-5`（fallback は対話=qwen3.6 / cron=sonnet）※2026-12-23時点は下記の変更を参照
 - ✅ Web検索は自己ホスト **SearXNG**（`127.0.0.1:18899`、launchd 常駐）。DuckDuckGo のボット判定ブロックを回避
-- ✅ 対話の既定は `anthropic/claude-haiku-4-5`（ローカル勢は幻覚・中国語混入で断念、fallback は qwen3.6）。ランキングは `bin/jma_rank.py` を exec させる
+- ✅ 対話の既定は `anthropic/claude-haiku-4-5`（ローカル勢は幻覚・中国語混入で断念、fallback は qwen3.6）。**【2026-12-23 変更】既定は `ollama/muse-glimmer-1.5:latest`（fallback は `anthropic/claude-sonnet-5-6` → `ollama/qwen3.6:35b-mlx`）、cron 4本は `anthropic/claude-haiku-5-5`。**ランキングは `bin/jma_rank.py` を exec させる
 - ⏳ スリープ運用、平文シークレット（Gateway token / SearXNG secret_key）の扱い、pc_docs マニュアル化
