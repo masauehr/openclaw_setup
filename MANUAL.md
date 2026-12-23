@@ -264,3 +264,7 @@ rm -rf ~/searxng
 - **変更箇所**: `agents.defaults.models` のキー、`agents.defaults.modelPolicy.allow[3]`、cron 4本（weather-jp-am・econ-jp-am・bsky-internal-a・ai-weekly-digest）のモデル（`openclaw cron edit <id> --model anthropic/claude-haiku-5-5`）。変更後 `config validate` OK・警告は消え、haiku-5-5 の応答も確認。
 - **戻し方**: バックアップ `~/.openclaw/openclaw.json.bak-20261223-pre-haiku55`、または cron ごとに `--model anthropic/claude-haiku-4-5`。
 - **注意**: Haiku 5.5 は 4.5 と別モデルのため文体・質が変わる可能性がある（特に Bluesky へ自動投稿する bsky-internal-a）。更新後初の cron 実行結果は未確認。カタログには `claude-sonnet-5-5` もあるが、フォールバックの `claude-sonnet-5` は警告が出ないため据え置き。
+
+## nemotron を許可リストから削除（2026-12-23）
+- `agents.defaults.models` と `modelPolicy.allow` から `ollama/nemotron-3.5-lightning:30b-mlx` を削除（Ollama からモデル本体も削除したため）。`config validate` OK。バックアップ: `~/.openclaw/openclaw.json.bak-20261223-pre-nemotron-rm`。
+- 同日の Sonnet 更新: フォールバックを `anthropic/claude-sonnet-5` → `anthropic/claude-sonnet-5-6` に変更（許可リスト・alias `sonnet` も追随。バックアップ `...bak-20261223-pre-sonnet56`）。
