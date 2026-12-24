@@ -268,3 +268,11 @@ rm -rf ~/searxng
 ## nemotron を許可リストから削除（2026-12-23）
 - `agents.defaults.models` と `modelPolicy.allow` から `ollama/nemotron-3.5-lightning:30b-mlx` を削除（Ollama からモデル本体も削除したため）。`config validate` OK。バックアップ: `~/.openclaw/openclaw.json.bak-20261223-pre-nemotron-rm`。
 - 同日の Sonnet 更新: フォールバックを `anthropic/claude-sonnet-5` → `anthropic/claude-sonnet-5-6` に変更（許可リスト・alias `sonnet` も追随。バックアップ `...bak-20261223-pre-sonnet56`）。
+
+## weather-jp-am・econ-jp-am を muse に変更し、Haiku で評価（2026-12-23〜24）
+- **muse 化**: cron `weather-jp-am`（9:10）・`econ-jp-am`（9:20）のモデルを `ollama/muse-glimmer-1.5:latest`、フォールバックを `anthropic/claude-haiku-5-5`、思考 `low`、タイムアウト 900 秒に変更（変更前は haiku-5-5・300 秒）。試験実行は天気 94 秒・経済 80 秒で完走（Claude へのフォールバックなし）。他の2本（bsky-internal-a・ai-weekly-digest）のフォールバックは古い `claude-sonnet-5` → `claude-sonnet-5-6` に更新。
+- **評価の追加（案A+B）**: `scripts/cron_eval.py` が、`openclaw cron runs <id> --json` で直近の muse 出力を取り、Claude Code CLI（サブスク）の Haiku 5.5 に「OK / 要注意 / NG と一行の理由」を出させる。(A) `~/.openclaw/cron_eval/log.jsonl` に記録、(B) Slack DM に一行通知（宛先は Bluesky 通知と同じ `~/.config/bsky/slack_to`）。muse の出力自体は変えない。同じ runId は二重評価しない。
+- **実行**: launchd `com.user.openclaw_cron_eval`（毎日 9:35・muse の2本が終わった後）。plist は私的なので `local_configs/openclaw_setup/scripts/` に置き、`~/Library/LaunchAgents/` にコピーして `launchctl load`。手動: `python3 scripts/cron_eval.py [--no-slack] [--force]`。
+- **評価の観点**: 数字・日付の内部矛盾、日付のずれ、書式崩れ・途中切れ、根拠のない断定。Haiku は最新の事実を確認できないので事実の真偽は判定しない。「知識に無い用語を理由に指摘しない」前提を入れた（初回、2026年5月開始の警報の新体系「危険警報」を誤指摘したため）。NG は「同一指標の数値の明確な食い違い・未来の確定値・途切れや書式崩れ」に限定。
+- **初回の評価結果（12/24 分）**: weather-jp-am = NG（「注意報27都道府県」と書きつつ列挙は28件・都道府県と地方区分の混在）、econ-jp-am = NG（日経平均の23日終値・前日比・24日「現物終値」・先物の値が文中で食い違う）。muse の数字の正確さには課題あり。1〜2週間のログで判断する（次の段階は、NG 時に Haiku で再生成する案C）。
+- 未確認: 翌朝 9:35 の自動実行（launchd 経由で PATH 内の `openclaw`・`claude` が見つかるか）。
