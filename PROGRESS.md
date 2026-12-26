@@ -60,6 +60,10 @@
 
 ## ログ
 
+### 2026-12-26 — GPT-OSS Swallow 版の天気 cron を並行運用に追加
+- 詳細は [MANUAL.md](MANUAL.md) 末尾「GPT-OSS Swallow 版の天気 cron を並行運用に追加（2026-12-26）」。cron `weather-jp-am-swallow`（9:25）を追加、`cron_eval.py` に個別評価と muse との並べた比較を追加、launchd を 9:45 に変更。
+- 試験では OpenClaw の長い天気指示でツールを使えず実用にならなかった（思考 medium で完走するが根拠のない断定）。翌朝の自動実行と Haiku の比較結果を見て、止めるか続けるか判断する。
+
 ### 2026-10-10 — cron のモデル巻き戻り再発を修正
 
 - `weather-jp-am` / `econ-jp-am` が `claude-sonnet-5` に戻っていた（8/30 の「まれに既定へ巻き戻る」事象の再発）

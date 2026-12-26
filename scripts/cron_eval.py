@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenClaw の cron（muse-glimmer-1.5 が生成した気象・経済まとめ）を Haiku で簡単に評価する。
+"""OpenClaw の cron（muse-glimmer-1.5 / GPT-OSS Swallow が生成した気象・経済まとめ）を Haiku で簡単に評価する。
 
 流れ:
   1. `openclaw cron runs <id> --json` から、各ジョブの直近の実行結果（summary）を取る
@@ -7,7 +7,9 @@
   3. A: ログ（~/.openclaw/cron_eval/log.jsonl）に残す
      B: Slack の DM に一行で通知する（Bluesky 通知と同じ宛先 ~/.config/bsky/slack_to）
 
-muse の出力そのものは変えない（評価のみ）。同じ runId は二重に評価しない。
+生成の出力そのものは変えない（評価のみ）。同じ runId は二重に評価しない。
+天気は muse 版（weather-jp-am）と GPT-OSS Swallow 版（weather-jp-am-swallow）を並行運用しており、
+両方の今日の実行が揃ったときは、個別評価に加えて Haiku が2つを並べて比較する（job 名 weather-jp-am:compare）。
 Haiku は最新の事実を知らないので、見るのは「内部矛盾・日付・書式・根拠のない断定」だけ。
 
 使い方:
@@ -34,9 +36,12 @@ LOG_FILE = LOG_DIR / "log.jsonl"
 TARGETS = {
     "weather-jp-am": "気象・防災情報のまとめ。警報・注意報・台風・津波・地震・各地の見通し・観測値。",
     "econ-jp-am": "経済情報のまとめ。日経平均・TOPIX・為替・経済指標・注目イベント。",
+    "weather-jp-am-swallow": "気象・防災情報のまとめ（weather-jp-am と同じ指示の GPT-OSS Swallow 版）。警報・注意報・台風・津波・地震・各地の見通し・観測値。",
 }
+# 並行運用の比較ペア（A=muse版, B=Swallow版）
+COMPARE_PAIR = ("weather-jp-am", "weather-jp-am-swallow")
 
-PROMPT = """あなたはニュースまとめの校閲担当です。以下は、ローカルLLM（muse-glimmer-1.5）が自動生成した「{name}」の出力です（生成時刻: {when}）。
+PROMPT = """あなたはニュースまとめの校閲担当です。以下は、ローカルLLM（{gen_model}）が自動生成した「{name}」の出力です（生成時刻: {when}）。
 内容の種類: {kind}
 
 次の観点だけで、簡単に評価してください（あなたは最新の事実を確認できないので、事実の真偽そのものは判定しない）。
@@ -60,6 +65,30 @@ PROMPT = """あなたはニュースまとめの校閲担当です。以下は�
 --- 出力ここから ---
 {summary}
 --- 出力ここまで ---
+"""
+
+
+COMPARE_PROMPT = """あなたはニュースまとめの校閲担当です。同じ指示から2つのローカルLLMが自動生成した、日本の気象・防災情報のまとめを比較してください（生成時刻: {when}）。
+A = {model_a}、B = {model_b}。
+
+あなたは最新の事実を確認できないので、事実の真偽は判定しない。次の観点だけで比べる:
+1. 数字・件数・日付の内部矛盾が少ないか
+2. 必要な項目（警報・注意報、早期注意情報、予報、台風、津波、地震、観測ランキング）を漏れなく書いているか
+3. 書式の崩れ・途中切れ・重複が少ないか
+4. 取得できなかった項目を正直に「取得できませんでした」と書き、根拠のない断定をしていないか
+
+前提: 現在は2026年12月。制度・用語があなたの知識に無くても、それだけを理由に指摘しない。
+
+出力は次のJSONのみ（説明・コードフェンスなし）:
+{{"better": "A|B|同等", "reason": "80字以内の日本語で一行", "a_issues": ["Aの具体的な問題（無ければ空配列）"], "b_issues": ["Bの具体的な問題（無ければ空配列）"]}}
+
+--- A ここから ---
+{summary_a}
+--- A ここまで ---
+
+--- B ここから ---
+{summary_b}
+--- B ここまで ---
 """
 
 
@@ -91,7 +120,7 @@ def evaluated_ids() -> set:
     return ids
 
 
-def call_haiku(prompt: str) -> dict:
+def call_haiku(prompt: str, verdicts=("OK", "要注意", "NG"), key="verdict") -> dict:
     env = os.environ.copy()
     # サブスク（Claude Code CLI）で動かす。API 課金経路に流れないようにする
     for k in ("ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY"):
@@ -104,8 +133,8 @@ def call_haiku(prompt: str) -> dict:
         raise RuntimeError(f"claude CLI 失敗: {(r.stderr or r.stdout)[:200]}")
     text = r.stdout.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     out = json.loads(text[text.find("{"): text.rfind("}") + 1])
-    if out.get("verdict") not in ("OK", "要注意", "NG"):
-        raise RuntimeError(f"verdict が不正: {out.get('verdict')}")
+    if out.get(key) not in verdicts:
+        raise RuntimeError(f"{key} が不正: {out.get(key)}")
     return out
 
 
@@ -138,6 +167,7 @@ def main() -> int:
     done = set() if args.force else evaluated_ids()
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     lines, rc = [], 0
+    todays = {}  # 比較用: ジョブ名 -> 今日の成功した実行（summary あり）
 
     for j in jobs:
         name = j.get("name")
@@ -150,6 +180,8 @@ def main() -> int:
         if not str(run.get("runAtIso", "")).startswith(today):
             print(f"{name}: 今日の実行ではない（{run.get('runAtIso')}）")
             continue
+        if str(run.get("summary") or "").strip():
+            todays[name] = run  # 評価済みでも比較には使う
         if run.get("runId") in done:
             print(f"{name}: 評価済み（{run.get('runId')}）")
             continue
@@ -158,7 +190,8 @@ def main() -> int:
             print(f"{name}: summary が空")
             continue
         try:
-            res = call_haiku(PROMPT.format(name=name, when=run.get("runAtIso"), kind=TARGETS[name], summary=summary))
+            res = call_haiku(PROMPT.format(name=name, when=run.get("runAtIso"), kind=TARGETS[name], summary=summary,
+                                           gen_model=run.get("model") or "ローカルLLM"))
         except Exception as e:  # noqa: BLE001  評価の失敗で本体は止めない
             print(f"{name}: 評価に失敗: {e}", file=sys.stderr)
             rc = 1
@@ -174,6 +207,31 @@ def main() -> int:
         mark = {"OK": "✅", "要注意": "⚠️", "NG": "❌"}[res["verdict"]]
         lines.append(f"{mark} {name}（{run.get('model')}）: {res['verdict']} — {res.get('reason', '')}")
         print(lines[-1])
+
+    # 並行運用の比較（両方の今日の実行が揃っていて、まだ比較していない場合のみ）
+    ra, rb = todays.get(COMPARE_PAIR[0]), todays.get(COMPARE_PAIR[1])
+    if ra and rb:
+        cid = f"{ra.get('runId')}+{rb.get('runId')}"
+        if args.force or cid not in evaluated_ids():
+            try:
+                res = call_haiku(
+                    COMPARE_PROMPT.format(when=rb.get("runAtIso"), model_a=ra.get("model"), model_b=rb.get("model"),
+                                          summary_a=str(ra.get("summary")).strip(), summary_b=str(rb.get("summary")).strip()),
+                    verdicts=("A", "B", "同等"), key="better")
+                rec = {
+                    "ts": datetime.now(JST).isoformat(timespec="seconds"), "job": f"{COMPARE_PAIR[0]}:compare", "runId": cid,
+                    "runAt": rb.get("runAtIso"), "model_a": ra.get("model"), "model_b": rb.get("model"),
+                    "eval_model": EVAL_MODEL, "better": res["better"], "reason": res.get("reason", ""),
+                    "a_issues": res.get("a_issues", []), "b_issues": res.get("b_issues", []),
+                }
+                with LOG_FILE.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                label = {"A": f"A（{ra.get('model')}）", "B": f"B（{rb.get('model')}）", "同等": "同等"}[res["better"]]
+                lines.append(f"⚖️ 天気の比較: 優位は {label} — {res.get('reason', '')}")
+                print(lines[-1])
+            except Exception as e:  # noqa: BLE001
+                print(f"比較に失敗: {e}", file=sys.stderr)
+                rc = 1
 
     if lines and not args.no_slack:
         notify_slack("【cron評価・Haiku】\n" + "\n".join(lines))

@@ -276,3 +276,16 @@ rm -rf ~/searxng
 - **評価の観点**: 数字・日付の内部矛盾、日付のずれ、書式崩れ・途中切れ、根拠のない断定。Haiku は最新の事実を確認できないので事実の真偽は判定しない。「知識に無い用語を理由に指摘しない」前提を入れた（初回、2026年5月開始の警報の新体系「危険警報」を誤指摘したため）。NG は「同一指標の数値の明確な食い違い・未来の確定値・途切れや書式崩れ」に限定。
 - **初回の評価結果（12/24 分）**: weather-jp-am = NG（「注意報27都道府県」と書きつつ列挙は28件・都道府県と地方区分の混在）、econ-jp-am = NG（日経平均の23日終値・前日比・24日「現物終値」・先物の値が文中で食い違う）。muse の数字の正確さには課題あり。1〜2週間のログで判断する（次の段階は、NG 時に Haiku で再生成する案C）。
 - 未確認: 翌朝 9:35 の自動実行（launchd 経由で PATH 内の `openclaw`・`claude` が見つかるか）。
+
+## GPT-OSS Swallow 版の天気 cron を並行運用に追加（2026-12-26）
+- **Ollama への取り込み**: 有志版 GGUF（`sashisuseso/GPT-OSS-Swallow-20B-RL-v0.2-GGUF` の MXFP4_MOE・12.1GB）を `ollama create gptoss-swallow-20b` で取り込んだ。Modelfile は `FROM <GGUF>` ＋ 公式 `gpt-oss:20b` の `TEMPLATE`（レジストリのテンプレート層をそのまま使用）＋ `PARAMETER num_ctx 32768`。**`RENDERER`/`PARSER` 指定は不可**（`unknown renderer "gptoss"`／`"gpt-oss"` で500）。取り込めば tools・thinking が有効になり、ベンチは易 8/8・5/6。
+- **OpenClaw への登録**: `agents.defaults.models["ollama/gptoss-swallow-20b:latest"]` に加え、**`agents.defaults.modelPolicy.allow` にも追加が必要**（無いと `Model override ... is not allowed`）。バックアップ `~/.openclaw/openclaw.json.bak-20261226-pre-swallow`。
+- **cron `weather-jp-am-swallow`**（9:25・Slack DM に announce）: `weather-jp-am` と同じ指示・同じ36ツール。違いはモデル（`ollama/gptoss-swallow-20b:latest`）・思考 `medium`・先頭1行に「【GPT-OSS Swallow 版】」を書かせる指示のみ。フォールバックは `anthropic/claude-haiku-5-5`、タイムアウト 900 秒。muse 版（9:10）と並行して毎日走る。
+- **評価（Haiku）**: `scripts/cron_eval.py` が Swallow 版も個別評価し、**muse 版と Swallow 版の両方が揃った日は Haiku が2つを並べて比較**して `weather-jp-am:compare` としてログ（`~/.openclaw/cron_eval/log.jsonl`）と Slack に出す。launchd の時刻を 9:35 → **9:45** に変更（Swallow 版の完了を待つため）。
+- **試験の結果（重要）**: ベンチでは良好だったが、**OpenClaw の天気 cron（長い指示・36ツール・MCP は `dispatch_action` 経由）では実用にならなかった**。
+  - 思考 `low`: ツール呼び出しの JSON を本文に書いただけで終了、または `exec` の引数エラー（4回中4回失敗）。
+  - 思考 `medium`＋ラベル付き: 完走したが、ツールをほとんど呼ばず「地震の発生はありません」「注意報は発表されていません」と**根拠なく断定**し、残りは「取得できませんでした」。ラベルなしでは失敗。
+  - 思考 `high`: ツール呼び出しの解析エラー（`error parsing tool call`）。
+  - 比較: muse は同じ指示で毎回完走する。Haiku の比較は muse 優位。
+- **注意**: 失敗した出力も Slack DM に届く（試験実行で1通届いた）。止めるときは `openclaw cron disable bcc18c4a-748a-4975-8b90-52f5fc824c39`（削除は `cron rm`）。同じセッションで `openclaw agent --agent main` を繰り返すと `Compaction could not produce a summary` になる（試験は `--session-id` を毎回変える）。
+- 未確認: 翌朝 12/27 の自動実行（9:25）と 9:45 の評価・比較の自動動作。
