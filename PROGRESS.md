@@ -60,6 +60,11 @@
 
 ## ログ
 
+### 2026-12-27 — GPT-OSS Swallow 版の天気 cron を停止
+- 12/27 朝の自動実行で、10項目中7項目が取得失敗・台風/津波を根拠なく断定（Haiku: 要注意、muse との比較は muse 優位）。試験2日分とも実用にならず `weather-jp-am-swallow` を **disable**（削除はしていない・再開は `openclaw cron enable bcc18c4a-748a-4975-8b90-52f5fc824c39`）。
+- 詳細は [MANUAL.md](MANUAL.md) 末尾「12/27 の自動実行結果と停止」。`cron_eval.py` は muse 版の個別評価を継続（比較は両方揃った日のみ）。
+- 未確認: Slack への実着信（cron 履歴は `delivery unknown`）。
+
 ### 2026-12-26 — GPT-OSS Swallow 版の天気 cron を並行運用に追加
 - 詳細は [MANUAL.md](MANUAL.md) 末尾「GPT-OSS Swallow 版の天気 cron を並行運用に追加（2026-12-26）」。cron `weather-jp-am-swallow`（9:25）を追加、`cron_eval.py` に個別評価と muse との並べた比較を追加、launchd を 9:45 に変更。
 - 試験では OpenClaw の長い天気指示でツールを使えず実用にならなかった（思考 medium で完走するが根拠のない断定）。翌朝の自動実行と Haiku の比較結果を見て、止めるか続けるか判断する。

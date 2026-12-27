@@ -289,3 +289,11 @@ rm -rf ~/searxng
   - 比較: muse は同じ指示で毎回完走する。Haiku の比較は muse 優位。
 - **注意**: 失敗した出力も Slack DM に届く（試験実行で1通届いた）。止めるときは `openclaw cron disable bcc18c4a-748a-4975-8b90-52f5fc824c39`（削除は `cron rm`）。同じセッションで `openclaw agent --agent main` を繰り返すと `Compaction could not produce a summary` になる（試験は `--session-id` を毎回変える）。
 - 未確認: 翌朝 12/27 の自動実行（9:25）と 9:45 の評価・比較の自動動作。
+
+### 12/27 の自動実行結果と停止（2026-12-27 追記）
+- 12/27 朝の初の自動実行（9:25・思考 medium）: 完走（69秒）したが、10項目中7項目（警報・注意報／地震／観測値ランキング／予報／概況／予報官コメント／早期注意情報）が「取得できませんでした」で内容はほぼ空。台風・津波は取得失敗のまま「発生なし／発表なし」と断定していた。Haiku の個別評価は「要注意」、muse 版との比較は **muse 優位**（muse は項目をほぼ網羅。ただし muse 側も「注意報の都道府県数」「史上1位更新」の記述に食い違いがあり、個別評価は NG）。
+- 結論: 試験2日分とも muse に及ばず、天気 cron では実用の見込みが薄いため、**`weather-jp-am-swallow` を停止（disable）**。ジョブは削除していない（再開: `openclaw cron enable bcc18c4a-748a-4975-8b90-52f5fc824c39`）。
+- 停止後の評価: `cron_eval.py` は動き続け、Swallow 版の実行が無い日は muse 版の個別評価のみ（比較は両方揃った日だけ）。`TARGETS` と比較の設定はそのまま残してあり、再開すれば自動で比較が出る。
+- Ollama の `gptoss-swallow-20b`（12GB）は残している（不要なら `ollama rm gptoss-swallow-20b`）。HF キャッシュの重複 GGUF は 12/26 に削除済み。
+- 配信: 12/27 朝の天気2本・経済の cron 履歴は `delivery unknown`（「配信は成功した可能性があるが会話に追加されていない」警告）。Slack 側での実着信は要確認。
+- モデルを試す手順の一般化は `local_agent/HF_MODEL_TEST.md`（pc_docs: `manuals/automation/hf-model-test.md`）に記載。
