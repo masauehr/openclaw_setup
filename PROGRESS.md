@@ -60,6 +60,11 @@
 
 ## ログ
 
+### 2026-12-30 — LLM-jp-4.2 8B 版の天気・経済 cron を並行運用に追加
+- 独自プロバイダー `llmjp`（`localService` で llama-server を自動起動）を追加し、`weather-jp-am-llmjp`（9:25）と `econ-jp-am-llmjp`（9:30）を作成。muse 版と同じ指示・ツール・配信先、フォールバックなし。`cron_eval.py` は比較ペアを3組に一般化。詳細は [MANUAL.md](MANUAL.md) 末尾。
+- 先行の本番試行（ai_news・weather_digest・econ_digest）では LLM-jp は muse に劣った（Haiku: 天気・AI とも muse 優位、経済は保存ツールを呼べず失敗）。OpenClaw でも不安定な可能性が高い。
+- 未確認: 初回の自動実行（9:25・9:30）と 9:45 の評価・比較。
+
 ### 2026-12-27 — GPT-OSS Swallow 版の天気 cron を停止
 - 12/27 朝の自動実行で、10項目中7項目が取得失敗・台風/津波を根拠なく断定（Haiku: 要注意、muse との比較は muse 優位）。試験2日分とも実用にならず `weather-jp-am-swallow` を **disable**（削除はしていない・再開は `openclaw cron enable bcc18c4a-748a-4975-8b90-52f5fc824c39`）。
 - 詳細は [MANUAL.md](MANUAL.md) 末尾「12/27 の自動実行結果と停止」。`cron_eval.py` は muse 版の個別評価を継続（比較は両方揃った日のみ）。
