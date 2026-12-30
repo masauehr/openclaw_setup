@@ -60,7 +60,10 @@
 
 ## ログ
 
-### 2026-12-30 — LLM-jp-4.2 8B 版の天気・経済 cron を並行運用に追加
+### 2026-12-30 — LLM-jp-4.2 8B 版の cron を終了（モデル・設定削除）
+- 初回の自動実行を Haiku で評価: 天気 NG・経済 要注意、比較は両方 muse 優位（速さは約3〜4倍）。`weather-jp-am-llmjp`・`econ-jp-am-llmjp` を無効化し、GGUF（5.5GB）を HF キャッシュから削除、OpenClaw 設定の `llmjp` プロバイダー・許可リストの該当項目と、停止済み Swallow の項目も削除（バックアップ `openclaw.json.bak-20261230-pre-cleanup`）。試行の記事ファイルも削除。記録は各マニュアルに残した。
+
+### 2026-12-30 — LLM-jp-4.2 8B 版の天気・経済 cron を並行運用に追加（同日中に終了・上記）
 - 独自プロバイダー `llmjp`（`localService` で llama-server を自動起動）を追加し、`weather-jp-am-llmjp`（9:25）と `econ-jp-am-llmjp`（9:30）を作成。muse 版と同じ指示・ツール・配信先、フォールバックなし。`cron_eval.py` は比較ペアを3組に一般化。詳細は [MANUAL.md](MANUAL.md) 末尾。
 - 先行の本番試行（ai_news・weather_digest・econ_digest）では LLM-jp は muse に劣った（Haiku: 天気・AI とも muse 優位、経済は保存ツールを呼べず失敗）。OpenClaw でも不安定な可能性が高い。
 - 未確認: 初回の自動実行（9:25・9:30）と 9:45 の評価・比較。

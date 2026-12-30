@@ -298,12 +298,14 @@ rm -rf ~/searxng
 - 配信: 12/27 朝の天気2本・経済の cron 履歴は `delivery unknown`（「配信は成功した可能性があるが会話に追加されていない」警告）。Slack 側での実着信は要確認。
 - モデルを試す手順の一般化は `local_agent/HF_MODEL_TEST.md`（pc_docs: `manuals/automation/hf-model-test.md`）に記載。
 
-## LLM-jp-4.2 8B 版の天気・経済 cron を並行運用に追加（2026-12-30）
+## LLM-jp-4.2 8B 版の天気・経済 cron を並行運用に追加（2026-12-30）→ 同日中に終了（実用にならず）
+- **結論（12/30 追記）**: 初回の自動実行（9:25・9:30）を Haiku で評価した結果、天気は NG（生成時刻より後の「12:30」の地震を発生済みと記載・早期注意情報と予報の欠落・内部ファイル名の混入）、経済は要注意（過ぎた日付を「次回」と記載・古い為替値を現在値扱い）。Haiku の比較は天気・経済とも **muse 優位**。速さは約3〜4倍（77秒対236秒・44秒対101秒）だが、内容が実用にならないため **cron 2本を無効化し、モデル（GGUF 5.5GB）を削除し、OpenClaw 設定の `models.providers.llmjp`・`agents.defaults.models`・`modelPolicy.allow` の該当項目も削除した**（あわせて停止済みの Swallow `ollama/gptoss-swallow-20b:latest` の項目も削除。設定のバックアップ: `~/.openclaw/openclaw.json.bak-20261230-pre-cleanup`）。cron の定義は無効のまま残してある（`openclaw cron list --all`）。再開するには、モデルの再取得（`local_agent/HF_MODEL_TEST.md`）と、プロバイダー設定の再追加（下記の記録を参照）が要る。
+- 以下は、並行運用を始めた時点の記録（現在は設定・モデルとも存在しない）。
 - **目的**: muse 版の `weather-jp-am`（9:10）・`econ-jp-am`（9:20）と同じ指示で LLM-jp-4.2 8B を並行運用し、Haiku で個別評価と比較をする。
 - **プロバイダー**: Ollama に載らないため、OpenClaw の独自プロバイダー `llmjp`（`models.providers.llmjp`）を `openclaw config patch` で追加した。`api: openai-completions`・`baseUrl: http://127.0.0.1:8091/v1`。**`localService` で llama-server を必要なときだけ自動起動**（モデルの GGUF は HF キャッシュの公式 `llm-jp/llm-jp-4.2-8b-thinking-GGUF` の Q4_K_M・`-c 65536 --jinja`・アイドル10分で停止）。モデル `llmjp/llm-jp-4.2-8b` を `agents.defaults.models` と `modelPolicy.allow` の両方に追加。短い質問での疎通は確認済み（設定のバックアップ: `~/.openclaw/openclaw.json.bak-20261230-pre-llmjp`）。
-  - 前提: GGUF は削除しないこと（消すと自動起動に失敗する。再取得は `local_agent/HF_MODEL_TEST.md` の手順）。ポート 8091 を使う（手動のベンチ用は 8089 で別）。
+  - （当時の前提: GGUF を消すと自動起動に失敗する。現在は削除済み）ポート 8091 を使う（手動のベンチ用は 8089 で別）。
 - **cron**: `weather-jp-am-llmjp`（9:25・36ツール）と `econ-jp-am-llmjp`（9:30・22ツール）。指示・ツール・配信先（Slack の自分宛 DM）は muse 版の複製で、先頭に「【LLM-jp-4.2 8B 版】」と書かせる。思考は muse と同じ `low`。**フォールバック（Haiku）は付けていない**（失敗をそのまま見るため）。
 - **評価**: `scripts/cron_eval.py` に `weather-jp-am-llmjp`・`econ-jp-am-llmjp` を追加し、比較ペアを `COMPARE_PAIRS`（天気 muse×Swallow・天気 muse×LLM-jp・経済 muse×LLM-jp）に一般化した。両方の今日の実行が揃ったペアだけ Haiku が比較し、ログ（job 名 `<A側>:compare`）と Slack に出す。launchd は 9:45 のまま。
 - **根拠と見込み**: 本番の記事生成（ai_news・weather_digest）では LLM-jp は速い（muse の約3分の1）が、Haiku の比較は muse 優位で、経済では保存ツールを呼べず失敗した（詳細は `ai-news.md`・`weather-digest.md`・`econ-digest.md` の同日追記）。OpenClaw の長い多段ツール指示でも、Swallow と同様に不安定な可能性が高い。
-- **止め方**: `openclaw cron disable <id>`（天気 `8928dbac-ca52-4c75-a896-904f81d7fb65`・経済 `3a5877ff-1a78-49e3-9198-b099a745a6ea`）。失敗した出力も Slack DM に届く。
-- 未確認: 12/30 9:25・9:30 の初回自動実行と 9:45 の評価・比較。
+- **止め方**: `openclaw cron disable <id>`（天気 `8928dbac-ca52-4c75-a896-904f81d7fb65`・経済 `3a5877ff-1a78-49e3-9198-b099a745a6ea`）。**12/30 に実行済み**。
+- **評価スクリプト**: `cron_eval.py` の比較ペア・評価対象には LLM-jp が残っている（実行が無い日は自動でスキップされるので害はない）。
