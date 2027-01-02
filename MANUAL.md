@@ -107,7 +107,7 @@ Docker 不使用の native 構成。DuckDuckGo（キー無し）がボット判�
 | `db8a0d0b` | `ai-weekly-digest` | 毎週月曜 09:30 | 週次 AI 動向ダイジェスト（幅広く俯瞰） |
 
 **スケジュールを 09:10台にした理由**: 09時台はこの Mac の他の自動実行と重なる —
-`stock_analysis_local_daily`（毎日 09:00・Ollama）／`econ_digest_ollama`（金 09:00）／
+`stock_analysis_local_daily`（毎日 09:00・Ollama。**2027-01-02 に 09:50 へ変更**）／`econ_digest_ollama`（金 09:00）／
 `ai_news`（土 09:00）／`weather_digest_ornith`（日 09:30）。OpenClaw digest は haiku（API）なので
 Ollama とは資源が別だが、fallback に Ollama を置くと GPU 競合するため fallback は sonnet にしてある。
 夕方(18時台)の実行は 8/30 に廃止（コスト・頻度削減）。
